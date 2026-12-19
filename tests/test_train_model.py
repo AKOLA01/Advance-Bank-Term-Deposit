@@ -60,6 +60,36 @@ class TrainModelTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unsupported values"):
             prepare_features(frame)
 
+    def test_pipeline_imputes_missing_numeric_and_categorical_values(self):
+        frame = self.make_frame()
+        frame.loc[0, "age"] = float("nan")
+        frame.loc[1, "job"] = None
+        _, metrics = train_and_evaluate(frame)
+        self.assertEqual(metrics["rows"], 60)
+        self.assertIn("age", metrics["feature_columns"])
+        self.assertIn("job", metrics["feature_columns"])
+
+    def test_single_class_minority_is_rejected_before_stratified_split(self):
+        frame = self.make_frame()
+        frame["y"] = "yes"
+        frame.loc[0, "y"] = "no"
+        with self.assertRaisesRegex(ValueError, "both classes"):
+            train_and_evaluate(frame)
+
+    def test_missing_target_column_is_rejected(self):
+        frame = self.make_frame().drop(columns=["y"])
+        with self.assertRaisesRegex(ValueError, "target column"):
+            prepare_features(frame)
+
+    def test_loader_detects_comma_delimiter(self):
+        frame = self.make_frame()
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "bank.csv"
+            frame.to_csv(path, index=False)
+            loaded = load_dataset(path)
+        self.assertEqual(list(loaded.columns), list(frame.columns))
+        self.assertEqual(len(loaded), len(frame))
+
     def test_invalid_test_size_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "test_size"):
             train_and_evaluate(self.make_frame(), test_size=1.0)
