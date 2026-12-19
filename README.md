@@ -27,7 +27,7 @@ The earlier notebook referenced in project notes is not currently included. The 
 
 ## Setup
 
-Python 3.9 or newer is recommended.
+Python 3.10 or newer is recommended.
 
 ```bash
 python -m venv .venv

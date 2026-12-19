@@ -8,8 +8,11 @@ env/
 # Jupyter
 .ipynb_checkpoints/
 
-# Local dataset: check licensing/privacy before publishing
+
 data.csv
+
+# Generated model evaluation output
+outputs/
 
 # OS/editor
 .DS_Store
