@@ -1,74 +1,83 @@
 # Advance Bank Term Deposit Analysis & Prediction
 
 ## Overview
-This project explores customer and campaign characteristics associated with subscribing to a bank term deposit. It combines exploratory data analysis (EDA) with a Logistic Regression classification model.
 
-## Objectives
-- Explore customer demographics such as age and job category.
-- Compare campaign outcomes by contact method and number of contacts.
-- Examine correlations among numerical features.
-- Train and evaluate a Logistic Regression model to predict the target column `y`.
-- Inspect model coefficients to understand influential encoded features.
+This project explores customer and campaign characteristics associated with subscribing to a bank term deposit. It provides a reproducible Logistic Regression workflow for a bank-marketing CSV dataset.
 
-## Tools & Libraries
-- Python
-- Jupyter Notebook
-- pandas
-- matplotlib
-- seaborn
-- scikit-learn
+## Analysis workflow
 
-## Repository Contents
-- `Advance_Bank_Term_Deposit.ipynb` — analysis, visualizations, model training, and evaluation.
+- Load comma- or semicolon-delimited CSV data.
+- Separate the subscription target column, `y` (`yes` / `no`).
+- Impute missing numeric and categorical values.
+- Scale numeric features and one-hot encode categorical features.
+- Split data into stratified training and test sets.
+- Train a class-weighted Logistic Regression model.
+- Report accuracy, ROC AUC and a classification report.
+
+**Leakage prevention:** Call `duration` is excluded by default because it is only known after a marketing call. Use `--include-duration` only for retrospective analysis, not for a model intended to score customers before a call.
+
+## Repository contents
+
+- `train_model.py` — reusable preprocessing, model training and evaluation pipeline.
+- `tests/test_train_model.py` — offline unit tests using synthetic data.
 - `requirements.txt` — Python dependencies.
-- `data.csv` — required input file; not included in this repository by default.
+- `data.csv` — local input dataset; not included in this repository.
 
-## Dataset Setup
-The notebook loads the dataset using:
+The earlier notebook referenced in project notes is not currently included. The Python script is the executable analysis entry point.
 
-```python
-df = pd.read_csv("data.csv")
+## Setup
+
+Python 3.9 or newer is recommended.
+
+```bash
+python -m venv .venv
 ```
 
-Place the CSV file named `data.csv` in the same folder as the notebook. The CSV should contain the columns referenced in the notebook, including `age`, `job`, `duration`, `contact`, `campaign`, and target column `y`.
+Activate the environment, then install dependencies:
 
-Only publish a dataset you are permitted to share. If the dataset is publicly sourced, include its original source and license here.
+```bash
+# macOS / Linux
+source .venv/bin/activate
 
-## Run the Project
-1. Clone or download this repository.
-2. Install Python 3.9 or newer.
-3. (Recommended) Create and activate a virtual environment.
-4. Install dependencies:
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+python -m pip install -r requirements.txt
+```
 
-5. Add `data.csv` to the project root.
-6. Start Jupyter:
+Place your permitted bank-marketing dataset at `data.csv`. The file must contain a `y` target column with `yes` / `no` values (or equivalent boolean / 0-1 values). The loader detects comma and semicolon delimiters.
 
-   ```bash
-   jupyter notebook
-   ```
+## Run the model
 
-7. Open `Advance_Bank_Term_Deposit.ipynb` and run the cells from top to bottom.
+```bash
+python train_model.py
+```
 
-## Workflow
-1. Load the dataset.
-2. Explore customer demographics.
-3. Visualize subscription patterns by campaign and contact method.
-4. Generate a correlation heatmap for numerical features.
-5. One-hot encode categorical variables.
-6. Split data into training and test sets using stratification.
-7. Standardize features and train Logistic Regression.
-8. Evaluate the model using accuracy and a classification report.
-9. Visualize the largest absolute model coefficients.
+Optional arguments:
 
-## Important Notes
-- The notebook will not run until `data.csv` is added.
-- Review precision, recall, and F1-score alongside accuracy, especially if target classes are imbalanced.
-- Logistic Regression coefficients indicate model associations, not causation.
-- Validate notebook outputs before reporting performance metrics.
+```bash
+python train_model.py --data path/to/data.csv --output outputs --test-size 0.25 --random-state 7
+python train_model.py --include-duration
+```
+
+The evaluation report is written to `outputs/metrics.json`. It includes dataset and split sizes, selected and excluded feature columns, accuracy, ROC AUC and per-class precision / recall / F1 scores.
+
+## Run tests
+
+The unit tests use synthetic data and do not require the private or external dataset:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+## Important interpretation notes
+
+- Do not publish customer data unless its source license and privacy terms permit redistribution.
+- Accuracy alone can be misleading when subscription classes are imbalanced; review precision, recall, F1 and ROC AUC.
+- Call duration is a post-contact variable and can cause target leakage in pre-call prediction.
+- Model coefficients describe associations in the fitted model, not causal effects.
+- Do not report model performance until the actual dataset has been evaluated and the resulting metrics reviewed.
 
 ## Author
+
 AKOLA

@@ -1,0 +1,69 @@
+"""Unit tests for the bank term-deposit training pipeline."""
+import tempfile
+import unittest
+from pathlib import Path
+
+import pandas as pd
+
+from train_model import load_dataset, prepare_features, train_and_evaluate
+
+
+class TrainModelTests(unittest.TestCase):
+    def make_frame(self):
+        return pd.DataFrame([
+            {
+                "age": 25 + i % 35,
+                "job": "admin." if i % 3 else "technician",
+                "duration": 100 + i,
+                "campaign": 1 + i % 4,
+                "y": "yes" if i % 2 == 0 else "no",
+            }
+            for i in range(60)
+        ])
+
+    def test_loader_detects_semicolon_delimiter(self):
+        frame = self.make_frame()
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "bank.csv"
+            frame.to_csv(path, sep=";", index=False)
+            loaded = load_dataset(path)
+        self.assertEqual(list(loaded.columns), list(frame.columns))
+        self.assertEqual(len(loaded), len(frame))
+
+    def test_duration_is_excluded_by_default(self):
+        features, target, excluded = prepare_features(self.make_frame())
+        self.assertNotIn("duration", features.columns)
+        self.assertIn("duration", excluded)
+        self.assertEqual(set(target.unique()), {0, 1})
+
+    def test_duration_can_be_enabled_for_retrospective_analysis(self):
+        features, _, excluded = prepare_features(
+            self.make_frame(), include_duration=True
+        )
+        self.assertIn("duration", features.columns)
+        self.assertNotIn("duration", excluded)
+
+    def test_pipeline_handles_numeric_and_categorical_features(self):
+        model, metrics = train_and_evaluate(self.make_frame(), random_state=7)
+        self.assertIn("job", metrics["feature_columns"])
+        self.assertIn("age", metrics["feature_columns"])
+        self.assertNotIn("duration", metrics["feature_columns"])
+        self.assertGreaterEqual(metrics["accuracy"], 0)
+        self.assertLessEqual(metrics["accuracy"], 1)
+        self.assertGreaterEqual(metrics["roc_auc"], 0)
+        self.assertLessEqual(metrics["roc_auc"], 1)
+        self.assertEqual(len(model.predict(self.make_frame().drop(columns=["y"]))), 60)
+
+    def test_unknown_target_values_are_rejected(self):
+        frame = self.make_frame()
+        frame.loc[0, "y"] = "maybe"
+        with self.assertRaisesRegex(ValueError, "Unsupported values"):
+            prepare_features(frame)
+
+    def test_invalid_test_size_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "test_size"):
+            train_and_evaluate(self.make_frame(), test_size=1.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
