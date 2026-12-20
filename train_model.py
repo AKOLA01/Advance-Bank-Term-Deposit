@@ -41,7 +41,8 @@ def prepare_features(
 
     values = frame[TARGET_COLUMN].astype(str).str.strip().str.lower()
     target = values.map({
-        "yes": 1, "no": 0, "true": 1, "false": 0, "1": 1, "0": 0
+        "yes": 1, "no": 0, "true": 1, "false": 0,
+        "1": 1, "0": 0, "1.0": 1, "0.0": 0
     })
     if target.isna().any():
         unknown = sorted(values[target.isna()].unique().tolist())

@@ -60,6 +60,12 @@ class TrainModelTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unsupported values"):
             prepare_features(frame)
 
+    def test_float_encoded_binary_target_values_are_accepted(self):
+        frame = self.make_frame()
+        frame["y"] = frame["y"].map({"yes": 1.0, "no": 0.0})
+        _, target, _ = prepare_features(frame)
+        self.assertEqual(set(target.unique()), {0, 1})
+
     def test_pipeline_imputes_missing_numeric_and_categorical_values(self):
         frame = self.make_frame()
         frame.loc[0, "age"] = float("nan")
