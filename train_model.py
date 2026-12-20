@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from math import ceil
 from pathlib import Path
 from typing import Any
 
@@ -117,6 +118,15 @@ def train_and_evaluate(
     counts = target.value_counts()
     if len(counts) != 2 or counts.min() < 2:
         raise ValueError("Target must contain both classes with at least 2 rows each.")
+
+    test_rows = ceil(len(target) * test_size)
+    training_rows = len(target) - test_rows
+    if test_rows < len(counts) or training_rows < len(counts):
+        raise ValueError(
+            f"test_size={test_size} produces {training_rows} training rows and "
+            f"{test_rows} test rows; each split must contain at least one "
+            "sample from each target class."
+        )
 
     x_train, x_test, y_train, y_test = train_test_split(
         features, target, test_size=test_size, random_state=random_state, stratify=target

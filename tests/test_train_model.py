@@ -100,6 +100,15 @@ class TrainModelTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "test_size"):
             train_and_evaluate(self.make_frame(), test_size=1.0)
 
+    def test_test_split_rejects_too_few_test_rows_for_stratification(self):
+        with self.assertRaisesRegex(ValueError, "each split must contain"):
+            train_and_evaluate(self.make_frame(), test_size=0.01)
+
+    def test_test_split_rejects_too_few_training_rows_for_stratification(self):
+        frame = self.make_frame().iloc[:4].copy()
+        with self.assertRaisesRegex(ValueError, "each split must contain"):
+            train_and_evaluate(frame, test_size=0.75)
+
 
 if __name__ == "__main__":
     unittest.main()
