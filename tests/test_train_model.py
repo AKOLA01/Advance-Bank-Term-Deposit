@@ -110,5 +110,13 @@ class TrainModelTests(unittest.TestCase):
             train_and_evaluate(frame, test_size=0.75)
 
 
+    def test_all_missing_feature_columns_are_excluded(self):
+        frame = self.make_frame()
+        frame["unused"] = float("nan")
+        features, _, excluded = prepare_features(frame)
+        self.assertNotIn("unused", features.columns)
+        self.assertIn("unused", excluded)
+
+
 if __name__ == "__main__":
     unittest.main()
