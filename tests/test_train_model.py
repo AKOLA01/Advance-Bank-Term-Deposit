@@ -33,14 +33,14 @@ class TrainModelTests(unittest.TestCase):
     def test_loader_rejects_exact_duplicate_headers(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "duplicate.csv"
-            path.write_text("age,job,job,y\\n30,admin.,technician,yes\\n", encoding="utf-8")
+            path.write_text("age,job,job,y\n30,admin.,technician,yes\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "Duplicate column names"):
                 load_dataset(path)
 
     def test_loader_rejects_headers_duplicated_after_trimming(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "duplicate.csv"
-            path.write_text("age,job, job ,y\\n30,admin.,technician,yes\\n", encoding="utf-8")
+            path.write_text("age,job, job ,y\n30,admin.,technician,yes\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "Duplicate column names"):
                 load_dataset(path)
 
