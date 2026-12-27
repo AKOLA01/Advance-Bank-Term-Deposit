@@ -30,6 +30,28 @@ class TrainModelTests(unittest.TestCase):
         self.assertEqual(list(loaded.columns), list(frame.columns))
         self.assertEqual(len(loaded), len(frame))
 
+    def test_loader_rejects_exact_duplicate_headers(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "duplicate.csv"
+            path.write_text("age,job,job,y\\n30,admin.,technician,yes\\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Duplicate column names"):
+                load_dataset(path)
+
+    def test_loader_rejects_headers_duplicated_after_trimming(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "duplicate.csv"
+            path.write_text("age,job, job ,y\\n30,admin.,technician,yes\\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Duplicate column names"):
+                load_dataset(path)
+
+    def test_loader_accepts_utf8_bom(self):
+        frame = self.make_frame()
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "bank.csv"
+            frame.to_csv(path, index=False, encoding="utf-8-sig")
+            loaded = load_dataset(path)
+        self.assertEqual(list(loaded.columns), list(frame.columns))
+
     def test_duration_is_excluded_by_default(self):
         features, target, excluded = prepare_features(self.make_frame())
         self.assertNotIn("duration", features.columns)

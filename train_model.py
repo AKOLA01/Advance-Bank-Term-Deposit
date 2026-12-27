@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 from math import ceil
 from pathlib import Path
@@ -24,7 +25,24 @@ def load_dataset(path: str | Path) -> pd.DataFrame:
     csv_path = Path(path)
     if not csv_path.is_file():
         raise FileNotFoundError(f"Dataset not found: {csv_path}")
-    frame = pd.read_csv(csv_path, sep=None, engine="python")
+    # Inspect the source header before pandas can silently rename duplicates.
+    with csv_path.open("r", encoding="utf-8-sig", newline="") as source:
+        sample = source.read(8192)
+        source.seek(0)
+        try:
+            delimiter = csv.Sniffer().sniff(sample, delimiters=",;\\t|").delimiter
+        except csv.Error:
+            delimiter = ","
+        raw_headers = next(csv.reader(source, delimiter=delimiter), [])
+
+    normalized_headers = [str(column).strip() for column in raw_headers]
+    duplicates = sorted({
+        name for name in normalized_headers if normalized_headers.count(name) > 1
+    })
+    if duplicates:
+        raise ValueError(f"Duplicate column names after whitespace normalization: {duplicates}")
+
+    frame = pd.read_csv(csv_path, sep=None, engine="python", encoding="utf-8-sig")
     frame.columns = [str(column).strip() for column in frame.columns]
     if frame.empty:
         raise ValueError("Dataset is empty.")
