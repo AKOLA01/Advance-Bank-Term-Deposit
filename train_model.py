@@ -30,7 +30,7 @@ def load_dataset(path: str | Path) -> pd.DataFrame:
         sample = source.read(8192)
         source.seek(0)
         try:
-            delimiter = csv.Sniffer().sniff(sample, delimiters=",;\\t|").delimiter
+            delimiter = csv.Sniffer().sniff(sample, delimiters=",;\t|").delimiter
         except csv.Error:
             delimiter = ","
         raw_headers = next(csv.reader(source, delimiter=delimiter), [])
